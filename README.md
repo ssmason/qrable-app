@@ -12,9 +12,13 @@ Qrable site; its README explains sign-in and the endpoints).
   Keychain / Keystore (`expo-secure-store`), never the password.
 - **Home** - business name, live or not, visits and QR scans (7 / 30 days), view page, undo the
   last change, sign out.
-- **Price list** - headings and sections; add a section; tap a section to add, change (name,
-  price) or remove items (hold to remove), or remove the section.
+- **Price list** - headings and sections with up/down arrows to move them; add a section or a
+  heading (menu); tap a section to add, change (name, price, description, allergens) or remove
+  items (hold to remove), or remove the section.
 - **Menus** - each heading with an on/off switch (hides that menu on the page).
+- **QR & PDF** - the page's QR code; the price-list PDF (whole list A4/A3, or one menu) opens in
+  the phone's browser through a 5-minute signed link.
+- **Signed-in phones** (from Home) - see and sign out other phones.
 
 Every change is live at once and can be undone (from the app, the AI assistant or wp-admin).
 If the list changed elsewhere in the meantime, the app shows the latest version instead of
@@ -23,7 +27,8 @@ overwriting it.
 ## Run it (free, no developer accounts needed)
 
 1. In the Qrable site: activate the add-on -
-   `docker exec qr-code-manager-php-1 vendor/bin/wp plugin activate qrable-app-api --allow-root`
+   `docker exec qr-code-manager-php-1 vendor/bin/wp plugin activate qrable-app-api --allow-root` -
+   then switch the app on for a client: wp-admin → Users → the client → *Phone app*.
 2. `npm install`, then `npx expo start`.
 3. **iPhone simulator**: press `i` (needs a recent Xcode with an iOS simulator installed).
    **Android emulator**: press `a` (Android Studio). **Your own phone**: install Expo Go and
@@ -35,16 +40,18 @@ overwriting it.
 The API address defaults to `http://localhost:5080` (iOS simulator) or `http://10.0.2.2:5080`
 (Android emulator); `EXPO_PUBLIC_API_SITE` overrides it.
 
+`.npmrc` sets `legacy-peer-deps=true`: SDK 58 pins React 19.3.0 while a web dependency asks for
+19.3.1; harmless on phones.
+
 ## Checks
 
 ```bash
 npx tsc --noEmit
+npm run lint
 npx expo export --platform ios   # proves it bundles
 ```
 
 ## Not done yet
 
-QR code and PDF download, support tickets, photos, editing descriptions/allergens, moving
-sections, adding headings, app icon and splash, ESLint (`npx expo lint` setup hit an npm
-dependency clash), store builds (EAS) - these need the Apple (€99/yr) and Google ($25) accounts
+Support tickets, photos, app icon and splash, store builds (EAS) - these need the Apple (€99/yr) and Google ($25) accounts
 only when shipping. Name "Qrable" and ID `net.qrable.app` are placeholders.

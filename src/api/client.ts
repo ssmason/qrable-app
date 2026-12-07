@@ -9,7 +9,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-import type { Me, PriceList, Stats, Change } from './types';
+import type { Allergen, Change, Device, Me, PriceList, Qr, Stats } from './types';
 
 const SITE =
   process.env.EXPO_PUBLIC_API_SITE ??
@@ -139,6 +139,17 @@ export const api = {
   priceList: () => call<PriceList>('GET', '/price-list'),
   changes: () => call<{ changes: Change[] }>('GET', '/changes'),
   undo: () => call<PriceList & { undone: string }>('POST', '/changes/undo'),
+  allergens: () => call<{ allergens: Allergen[] }>('GET', '/allergens'),
+  qr: () => call<Qr>('GET', '/qr'),
+  pdfLink: (paper: 'a4' | 'a3', heading = '') =>
+    call<{ url: string }>('GET', `/pdf/link?paper=${paper}&heading=${encodeURIComponent(heading)}`),
+  devices: () => call<{ devices: Device[] }>('GET', '/auth/devices'),
+  forgetDevice: (id: string) => call<{ signed_out: boolean }>('DELETE', `/auth/devices/${id}`),
+
+  addHeading: (revision: string, title: string, after = '') =>
+    call<PriceList>('POST', '/price-list/headings', { revision, title, after }),
+  move: (revision: string, id: string, position: number) =>
+    call<PriceList>('POST', '/price-list/move', { revision, id, position }),
 
   addSection: (revision: string, title: string, after = '') =>
     call<PriceList>('POST', '/price-list/sections', { revision, title, after }),

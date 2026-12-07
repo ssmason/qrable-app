@@ -49,3 +49,9 @@ export type Change = { id: number; summary: string; tool: string; time: number; 
 
 export const isItem = (item: Item | ImageItem): item is Item => 'label' in item;
 export const isSection = (entry: Heading | Section): entry is Section => entry.type === 'section';
+
+export type Allergen = { slug: string; label: string; colour: string };
+
+export type Qr = { opens: string; svg: string; headings: Record<string, string> | [] };
+
+export type Device = { id: string; name: string; created: number; last_used: number; this_device: boolean };

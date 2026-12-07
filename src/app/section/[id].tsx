@@ -4,6 +4,7 @@ import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'r
 
 import { api } from '@/api/client';
 import { isItem, isSection, type Item } from '@/api/types';
+import { useAllergens } from '@/state/allergens';
 import { usePriceList } from '@/state/price-list';
 import { Button } from '@/ui/Button';
 import { SignedInOnly } from '@/ui/SignedInOnly';
@@ -24,6 +25,9 @@ function SectionEditor() {
   const [editing, setEditing] = useState<number | null>(null);
   const [label, setLabel] = useState('');
   const [price, setPrice] = useState('');
+  const [description, setDescription] = useState('');
+  const [allergens, setAllergens] = useState<string[]>([]);
+  const allergenList = useAllergens();
 
   const section = list?.entries.find((entry) => entry.id === id);
 
@@ -35,16 +39,23 @@ function SectionEditor() {
     setEditing(index);
     setLabel(item.label);
     setPrice(item.price ?? '');
+    setDescription(item.description);
+    setAllergens(item.allergens);
   };
 
   const startNew = () => {
     setEditing(-1);
     setLabel('');
     setPrice('');
+    setDescription('');
+    setAllergens([]);
   };
 
+  const toggleAllergen = (slug: string) =>
+    setAllergens((current) => (current.includes(slug) ? current.filter((s) => s !== slug) : [...current, slug]));
+
   const save = async () => {
-    const fields = { label: label.trim(), price: price.trim() };
+    const fields = { label: label.trim(), price: price.trim(), description: description.trim(), allergens };
     const ok = await change((revision) =>
       editing === -1 || editing === null
         ? api.addItem(revision, section.id, fields)
@@ -85,6 +96,34 @@ function SectionEditor() {
         onChangeText={setPrice}
         keyboardType="decimal-pad"
       />
+      <TextInput
+        style={[styles.input, styles.multiline]}
+        placeholder="Description (optional)"
+        value={description}
+        onChangeText={setDescription}
+        multiline
+      />
+      {allergenList.length > 0 ? (
+        <>
+          <Text style={styles.allergenTitle}>Allergens - please check them, you are responsible for them</Text>
+          <View style={styles.chips}>
+            {allergenList.map((allergen) => {
+              const on = allergens.includes(allergen.slug);
+              return (
+                <Pressable
+                  key={allergen.slug}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: on }}
+                  onPress={() => toggleAllergen(allergen.slug)}
+                  style={[styles.chip, on && { backgroundColor: allergen.colour || colours.blue, borderColor: allergen.colour || colours.blue }]}
+                >
+                  <Text style={[styles.chipText, on && styles.chipTextOn]}>{allergen.label}</Text>
+                </Pressable>
+              );
+            })}
+          </View>
+        </>
+      ) : null}
       <View style={styles.formButtons}>
         <View style={styles.flex}>
           <Button title="Cancel" kind="secondary" onPress={() => setEditing(null)} />
@@ -112,6 +151,11 @@ function SectionEditor() {
               <View style={styles.flex}>
                 <Text style={styles.label}>{item.label}</Text>
                 {item.description ? <Text style={styles.description}>{item.description}</Text> : null}
+                {item.allergens.length > 0 ? (
+                  <Text style={styles.allergenLine}>
+                    Allergens: {item.allergens.map((slug) => allergenList.find((a) => a.slug === slug)?.label ?? slug).join(', ')}
+                  </Text>
+                ) : null}
               </View>
               <Text style={styles.price}>{item.price ?? ''}</Text>
             </Pressable>
@@ -162,6 +206,20 @@ const styles = StyleSheet.create({
     padding: 12,
     fontSize: 16,
   },
+  multiline: { minHeight: 70, textAlignVertical: 'top' },
+  allergenTitle: { color: colours.ink, fontWeight: '600', marginTop: space.xs },
+  allergenLine: { color: colours.muted, fontSize: 12, marginTop: 2 },
+  chips: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs },
+  chip: {
+    borderWidth: 1,
+    borderColor: colours.line,
+    backgroundColor: colours.surface,
+    borderRadius: 999,
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+  },
+  chipText: { color: colours.ink, fontSize: 13 },
+  chipTextOn: { color: '#fff', fontWeight: '600' },
   footer: { gap: space.sm, marginTop: space.md },
   gone: { padding: space.lg, color: colours.muted },
 });
