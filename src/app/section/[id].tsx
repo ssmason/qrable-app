@@ -1,0 +1,167 @@
+import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
+import { useState } from 'react';
+import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+
+import { api } from '@/api/client';
+import { isItem, isSection, type Item } from '@/api/types';
+import { usePriceList } from '@/state/price-list';
+import { Button } from '@/ui/Button';
+import { SignedInOnly } from '@/ui/SignedInOnly';
+import { colours, space } from '@/ui/theme';
+
+export default function SectionScreen() {
+  return (
+    <SignedInOnly>
+      <SectionEditor />
+    </SignedInOnly>
+  );
+}
+
+function SectionEditor() {
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+  const { list, change } = usePriceList();
+  const [editing, setEditing] = useState<number | null>(null);
+  const [label, setLabel] = useState('');
+  const [price, setPrice] = useState('');
+
+  const section = list?.entries.find((entry) => entry.id === id);
+
+  if (!section || !isSection(section)) {
+    return <Text style={styles.gone}>This section is no longer on your price list.</Text>;
+  }
+
+  const startEdit = (index: number, item: Item) => {
+    setEditing(index);
+    setLabel(item.label);
+    setPrice(item.price ?? '');
+  };
+
+  const startNew = () => {
+    setEditing(-1);
+    setLabel('');
+    setPrice('');
+  };
+
+  const save = async () => {
+    const fields = { label: label.trim(), price: price.trim() };
+    const ok = await change((revision) =>
+      editing === -1 || editing === null
+        ? api.addItem(revision, section.id, fields)
+        : api.updateItem(revision, section.id, editing, fields),
+    );
+    if (ok) setEditing(null);
+  };
+
+  const remove = (index: number, item: Item) =>
+    Alert.alert(`Remove "${item.label}"?`, 'You can undo this from Home.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: () => change((revision) => api.removeItem(revision, section.id, index)),
+      },
+    ]);
+
+  const removeSection = () =>
+    Alert.alert(`Remove "${section.title}"?`, 'Its items go too. You can undo this from Home.', [
+      { text: 'Cancel', style: 'cancel' },
+      {
+        text: 'Remove',
+        style: 'destructive',
+        onPress: async () => {
+          if (await change((revision) => api.removeSection(revision, section.id))) router.back();
+        },
+      },
+    ]);
+
+  const form = (
+    <View style={styles.form}>
+      <TextInput style={styles.input} placeholder="Name" value={label} onChangeText={setLabel} autoFocus />
+      <TextInput
+        style={styles.input}
+        placeholder="Price, e.g. 6.50 (empty for none)"
+        value={price}
+        onChangeText={setPrice}
+        keyboardType="decimal-pad"
+      />
+      <View style={styles.formButtons}>
+        <View style={styles.flex}>
+          <Button title="Cancel" kind="secondary" onPress={() => setEditing(null)} />
+        </View>
+        <View style={styles.flex}>
+          <Button title="Save" onPress={save} disabled={!label.trim()} />
+        </View>
+      </View>
+    </View>
+  );
+
+  return (
+    <>
+      <Stack.Screen options={{ title: section.title }} />
+      <FlatList
+        data={section.items}
+        keyExtractor={(_, index) => String(index)}
+        contentContainerStyle={styles.body}
+        renderItem={({ item, index }) => {
+          if (!isItem(item)) return <Text style={styles.image}>Photo</Text>;
+          if (editing === index) return form;
+
+          return (
+            <Pressable style={styles.item} onPress={() => startEdit(index, item)} onLongPress={() => remove(index, item)}>
+              <View style={styles.flex}>
+                <Text style={styles.label}>{item.label}</Text>
+                {item.description ? <Text style={styles.description}>{item.description}</Text> : null}
+              </View>
+              <Text style={styles.price}>{item.price ?? ''}</Text>
+            </Pressable>
+          );
+        }}
+        ListHeaderComponent={<Text style={styles.hint}>Tap an item to change it, hold to remove it.</Text>}
+        ListFooterComponent={
+          <View style={styles.footer}>
+            {editing === -1 ? form : <Button title="Add item" onPress={startNew} />}
+            <Button title="Remove section" kind="danger" onPress={removeSection} />
+          </View>
+        }
+      />
+    </>
+  );
+}
+
+const styles = StyleSheet.create({
+  body: { padding: space.md, gap: space.sm },
+  hint: { color: colours.muted, marginBottom: space.xs },
+  item: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: space.md,
+    backgroundColor: colours.surface,
+    borderRadius: 12,
+    padding: space.md,
+    borderWidth: 1,
+    borderColor: colours.line,
+  },
+  flex: { flex: 1 },
+  label: { fontSize: 16, fontWeight: '600', color: colours.ink },
+  description: { color: colours.muted, marginTop: 2 },
+  price: { fontSize: 16, fontWeight: '700', color: colours.ink },
+  image: { color: colours.muted, padding: space.sm },
+  form: {
+    backgroundColor: colours.blueSoft,
+    borderRadius: 12,
+    padding: space.md,
+    gap: space.sm,
+  },
+  formButtons: { flexDirection: 'row', gap: space.sm },
+  input: {
+    backgroundColor: colours.surface,
+    borderWidth: 1,
+    borderColor: colours.line,
+    borderRadius: 10,
+    padding: 12,
+    fontSize: 16,
+  },
+  footer: { gap: space.sm, marginTop: space.md },
+  gone: { padding: space.lg, color: colours.muted },
+});
