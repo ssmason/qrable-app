@@ -1,6 +1,7 @@
 import { Stack, useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { Alert, FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { api } from '@/api/client';
 import { isItem, isSection, type Item } from '@/api/types';
@@ -28,6 +29,7 @@ function SectionEditor() {
   const [description, setDescription] = useState('');
   const [allergens, setAllergens] = useState<string[]>([]);
   const allergenList = useAllergens();
+  const [uploading, setUploading] = useState(false);
 
   const section = list?.entries.find((entry) => entry.id === id);
 
@@ -72,6 +74,47 @@ function SectionEditor() {
         style: 'destructive',
         onPress: () => change((revision) => api.removeItem(revision, section.id, index)),
       },
+    ]);
+
+  const setPhoto = async (fromCamera: boolean) => {
+    const permission = fromCamera
+      ? await ImagePicker.requestCameraPermissionsAsync()
+      : await ImagePicker.requestMediaLibraryPermissionsAsync();
+    if (!permission.granted) {
+      Alert.alert('Permission needed', 'Allow Qrable to use your photos in Settings to add a photo.');
+      return;
+    }
+
+    const options: ImagePicker.ImagePickerOptions = { mediaTypes: ['images'], quality: 0.8, allowsEditing: true };
+    const picked = fromCamera ? await ImagePicker.launchCameraAsync(options) : await ImagePicker.launchImageLibraryAsync(options);
+    if (picked.canceled || !picked.assets[0]) return;
+
+    setUploading(true);
+    try {
+      const asset = picked.assets[0];
+      const photo = await api.upload(asset.uri, asset.mimeType ?? 'image/jpeg');
+      await change((revision) => api.updateSection(revision, section.id, { image_id: photo.id }));
+    } catch (error) {
+      Alert.alert('Photo not added', (error as Error).message);
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const choosePhoto = () =>
+    Alert.alert('Section photo', undefined, [
+      { text: 'Take a photo', onPress: () => setPhoto(true) },
+      { text: 'Choose from library', onPress: () => setPhoto(false) },
+      ...(section.image_id
+        ? [
+            {
+              text: 'Remove photo',
+              style: 'destructive' as const,
+              onPress: () => change((revision) => api.updateSection(revision, section.id, { image_id: 0 })),
+            },
+          ]
+        : []),
+      { text: 'Cancel', style: 'cancel' as const },
     ]);
 
   const removeSection = () =>
@@ -161,7 +204,18 @@ function SectionEditor() {
             </Pressable>
           );
         }}
-        ListHeaderComponent={<Text style={styles.hint}>Tap an item to change it, hold to remove it.</Text>}
+        ListHeaderComponent={
+          <View style={styles.header}>
+            {section.image_url ? <Image source={{ uri: section.image_url }} style={styles.photo} /> : null}
+            <Button
+              title={section.image_id ? 'Change photo' : 'Add a photo'}
+              kind="secondary"
+              onPress={choosePhoto}
+              busy={uploading}
+            />
+            <Text style={styles.hint}>Tap an item to change it, hold to remove it.</Text>
+          </View>
+        }
         ListFooterComponent={
           <View style={styles.footer}>
             {editing === -1 ? form : <Button title="Add item" onPress={startNew} />}
@@ -176,6 +230,8 @@ function SectionEditor() {
 const styles = StyleSheet.create({
   body: { padding: space.md, gap: space.sm },
   hint: { color: colours.muted, marginBottom: space.xs },
+  header: { gap: space.sm },
+  photo: { width: '100%', aspectRatio: 16 / 9, borderRadius: 12, backgroundColor: colours.line },
   item: {
     flexDirection: 'row',
     alignItems: 'center',

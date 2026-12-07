@@ -8,8 +8,9 @@ Qrable site; its README explains sign-in and the endpoints).
 
 ## Screens
 
-- **Sign in** - username or email and password; the phone keeps a refresh token in the
-  Keychain / Keystore (`expo-secure-store`), never the password.
+- **Sign in** - username or email and password, or a one-time **pairing code** made on the
+  website (Profile → Phone app) - needed for clients with two-step sign-in. The phone keeps a
+  refresh token in the Keychain / Keystore (`expo-secure-store`), never the password.
 - **Home** - business name, live or not, visits and QR scans (7 / 30 days), view page, undo the
   last change, sign out.
 - **Price list** - headings and sections with up/down arrows to move them; add a section or a
@@ -18,7 +19,12 @@ Qrable site; its README explains sign-in and the endpoints).
 - **Menus** - each heading with an on/off switch (hides that menu on the page).
 - **QR & PDF** - the page's QR code; the price-list PDF (whole list A4/A3, or one menu) opens in
   the phone's browser through a 5-minute signed link.
+- **Section photo** - take or choose a photo (`expo-image-picker`); it goes into the client's
+  Media and onto the section.
+- **Help & support** (from Home) - open a ticket, read replies, answer, close. Staff answer in
+  wp-admin under Manifest → Support as usual.
 - **Signed-in phones** (from Home) - see and sign out other phones.
+- **Icon and splash** - white QR mark on Qrable blue (`assets/`; placeholder artwork).
 
 Every change is live at once and can be undone (from the app, the AI assistant or wp-admin).
 If the list changed elsewhere in the meantime, the app shows the latest version instead of
@@ -53,5 +59,5 @@ npx expo export --platform ios   # proves it bundles
 
 ## Not done yet
 
-Support tickets, photos, app icon and splash, store builds (EAS) - these need the Apple (€99/yr) and Google ($25) accounts
+Item photos, push notifications, final icon artwork, store builds (EAS) - these need the Apple (€99/yr) and Google ($25) accounts
 only when shipping. Name "Qrable" and ID `net.qrable.app` are placeholders.

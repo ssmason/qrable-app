@@ -1,12 +1,13 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
-import { refresh, setSignedOutHandler, signIn as apiSignIn, signOut as apiSignOut } from '@/api/client';
+import { pair, refresh, setSignedOutHandler, signIn as apiSignIn, signOut as apiSignOut } from '@/api/client';
 
 type Status = 'loading' | 'signedOut' | 'signedIn';
 
 type Auth = {
   status: Status;
   signIn: (username: string, password: string) => Promise<void>;
+  signInWithCode: (code: string) => Promise<void>;
   signOut: () => Promise<void>;
 };
 
@@ -26,12 +27,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     setStatus('signedIn');
   }, []);
 
+  const signInWithCode = useCallback(async (code: string) => {
+    await pair(code);
+    setStatus('signedIn');
+  }, []);
+
   const signOut = useCallback(async () => {
     await apiSignOut();
     setStatus('signedOut');
   }, []);
 
-  const value = useMemo(() => ({ status, signIn, signOut }), [status, signIn, signOut]);
+  const value = useMemo(
+    () => ({ status, signIn, signInWithCode, signOut }),
+    [status, signIn, signInWithCode, signOut],
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

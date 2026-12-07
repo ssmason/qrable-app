@@ -26,6 +26,7 @@ export type Section = {
   title: string;
   description: string;
   image_id: number;
+  image_url?: string;
   items: (Item | ImageItem)[];
 };
 
@@ -55,3 +56,16 @@ export type Allergen = { slug: string; label: string; colour: string };
 export type Qr = { opens: string; svg: string; headings: Record<string, string> | [] };
 
 export type Device = { id: string; name: string; created: number; last_used: number; this_device: boolean };
+
+export type TicketSummary = {
+  id: number;
+  subject: string;
+  status: 'open' | 'in_progress' | 'closed' | string;
+  status_label: string;
+  unread: boolean;
+  updated: number;
+};
+
+export type Ticket = TicketSummary & {
+  messages: { id: number; from: 'you' | 'support'; text: string; time: number }[];
+};

@@ -9,7 +9,7 @@
 import * as SecureStore from 'expo-secure-store';
 import { Platform } from 'react-native';
 
-import type { Allergen, Change, Device, Me, PriceList, Qr, Stats } from './types';
+import type { Allergen, Change, Device, Me, PriceList, Qr, Stats, Ticket, TicketSummary } from './types';
 
 const SITE =
   process.env.EXPO_PUBLIC_API_SITE ??
@@ -128,6 +128,34 @@ export async function signIn(username: string, password: string): Promise<void> 
   await keep(await read<Tokens>(response));
 }
 
+/** Signs in with a one-time pairing code made in wp-admin (Profile → Phone app). */
+export async function pair(code: string): Promise<void> {
+  const deviceName = Platform.OS === 'ios' ? 'iPhone app' : 'Android app';
+  const response = await send('POST', '/auth/pair', { code, device_name: deviceName });
+  await keep(await read<Tokens>(response));
+}
+
+/** Uploads a photo (a local file URI from the image picker) to the client's Media. */
+async function upload(uri: string, mimeType = 'image/jpeg'): Promise<{ id: number; url: string }> {
+  const post = () => {
+    const form = new FormData();
+    const name = uri.split('/').pop() || 'photo.jpg';
+    // React Native's FormData takes a { uri, name, type } file object.
+    form.append('file', { uri, name, type: mimeType } as unknown as Blob);
+    return fetch(`${API_BASE}/media`, {
+      method: 'POST',
+      headers: { Accept: 'application/json', Authorization: `Bearer ${accessToken}` },
+      body: form,
+    });
+  };
+
+  if (!accessToken) await refresh();
+  let response = await post().catch(() => null);
+  if (response?.status === 401 && (await refresh())) response = await post().catch(() => null);
+  if (!response) throw new ApiError(0, 'offline', 'Cannot reach Qrable. Check your connection and try again.');
+  return read(response);
+}
+
 export async function signOut(): Promise<void> {
   await call('POST', '/auth/logout').catch(() => undefined);
   await forget();
@@ -143,6 +171,12 @@ export const api = {
   qr: () => call<Qr>('GET', '/qr'),
   pdfLink: (paper: 'a4' | 'a3', heading = '') =>
     call<{ url: string }>('GET', `/pdf/link?paper=${paper}&heading=${encodeURIComponent(heading)}`),
+  upload,
+  tickets: () => call<{ tickets: TicketSummary[] }>('GET', '/tickets'),
+  ticket: (id: number) => call<Ticket>('GET', `/tickets/${id}`),
+  openTicket: (subject: string, message: string) => call<Ticket>('POST', '/tickets', { subject, message }),
+  replyTicket: (id: number, message: string) => call<Ticket>('POST', `/tickets/${id}/reply`, { message }),
+  closeTicket: (id: number) => call<Ticket>('POST', `/tickets/${id}/close`),
   devices: () => call<{ devices: Device[] }>('GET', '/auth/devices'),
   forgetDevice: (id: string) => call<{ signed_out: boolean }>('DELETE', `/auth/devices/${id}`),
 
@@ -153,7 +187,7 @@ export const api = {
 
   addSection: (revision: string, title: string, after = '') =>
     call<PriceList>('POST', '/price-list/sections', { revision, title, after }),
-  updateSection: (revision: string, id: string, fields: { title?: string; description?: string }) =>
+  updateSection: (revision: string, id: string, fields: { title?: string; description?: string; image_id?: number }) =>
     call<PriceList>('PATCH', `/price-list/sections/${id}`, { revision, ...fields }),
   removeSection: (revision: string, id: string) =>
     call<PriceList>('DELETE', `/price-list/sections/${id}`, { revision }),

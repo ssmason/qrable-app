@@ -23,6 +23,8 @@ export default function RootLayout() {
             <Stack.Screen name="login" options={{ headerShown: false }} />
             <Stack.Screen name="section/[id]" options={{ title: 'Section' }} />
             <Stack.Screen name="devices" options={{ title: 'Signed-in phones' }} />
+            <Stack.Screen name="support/index" options={{ title: 'Help & support' }} />
+            <Stack.Screen name="support/[id]" options={{ title: 'Support' }} />
           </Stack>
         </PriceListProvider>
       </AuthProvider>

@@ -58,6 +58,7 @@ export default function Home() {
       <View style={styles.actions}>
         <Button title="View my page" onPress={() => me && Linking.openURL(me.page_url)} disabled={!me} />
         <Button title="Undo last change" kind="secondary" onPress={undo} />
+        <Button title="Help & support" kind="secondary" onPress={() => router.push('/support')} />
         <Button title="Signed-in phones" kind="secondary" onPress={() => router.push('/devices')} />
         <Button title="Sign out" kind="danger" onPress={signOut} />
       </View>
